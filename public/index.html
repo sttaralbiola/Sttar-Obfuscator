@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090909">
+  <meta name="description" content="Sttar Deobfuscator — Luraph script analysis and source recovery.">
+  <title>Sttar Deobfuscator</title>
+  <style>
+    :root{color-scheme:dark;--bg:#080808;--panel:#101010;--panel2:#0c0c0c;--line:#252525;--line2:#353535;--text:#f2f2f2;--muted:#858585;--dim:#555;--red:#f87171;--green:#6ee7b7}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#1b1b1b 0,transparent 46%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+    .shell{width:min(900px,100%);margin:0 auto;padding:34px 22px 64px}
+    header{height:48px;display:flex;align-items:center;justify-content:space-between;margin-bottom:66px}
+    .brand{display:flex;align-items:center;gap:11px;font-size:14px;font-weight:750;letter-spacing:-.3px}
+    .mark{width:30px;height:30px;display:grid;place-items:center;border:1px solid #3a3a3a;border-radius:9px;background:linear-gradient(145deg,#242424,#101010);font-size:13px;font-weight:800}
+    .brand span:last-child{color:#858585;font-weight:500}
+    .version{border:1px solid var(--line);border-radius:99px;padding:7px 11px;color:#999;font-size:11px;letter-spacing:.2px}
+    .intro{text-align:center;margin-bottom:30px;animation:rise .55s ease both}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#101010;border-radius:99px;padding:7px 12px;color:#aaa;font-size:11px}
+    .dot{width:6px;height:6px;background:#c5c5c5;border-radius:50%;box-shadow:0 0 10px #aaa}
+    h1{margin:18px 0 10px;font-size:clamp(30px,6vw,48px);letter-spacing:-2px;line-height:1.05;font-weight:750}
+    .sub{max-width:520px;margin:0 auto;color:var(--muted);font-size:14px;line-height:1.7}
+    .panel{max-width:720px;margin:0 auto;background:linear-gradient(160deg,#121212,#0d0d0d);border:1px solid var(--line);border-radius:17px;padding:clamp(18px,4vw,28px);box-shadow:0 22px 80px #0008;animation:rise .65s .06s ease both}
+    .rowhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}
+    .label{font-size:11px;text-transform:uppercase;font-weight:700;letter-spacing:1px;color:#aaa}
+    .format{font-size:11px;color:#686868}
+    .drop{min-height:176px;border:1px dashed #404040;border-radius:12px;background:linear-gradient(145deg,#111,#0a0a0a);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;cursor:pointer;transition:border-color .2s,background .2s,transform .2s}
+    .drop:hover,.drop.drag{border-color:#888;background:#151515}
+    .drop.drag{transform:scale(.995)}
+    .uploadicon{width:42px;height:42px;border:1px solid #333;border-radius:12px;display:grid;place-items:center;margin-bottom:12px;color:#d4d4d4;background:#171717}
+    .drop strong{font-size:13px;font-weight:650}
+    .drop small{margin-top:7px;color:#777;font-size:11px}
+    .browse{display:inline-block;margin-top:12px;padding:7px 12px;border:1px solid #3a3a3a;border-radius:7px;color:#ddd;font-size:11px;font-weight:650}
+    .fileinfo{display:none;align-items:center;gap:12px;padding:13px;margin-top:12px;background:#151515;border:1px solid #303030;border-radius:10px}
+    .fileicon{width:34px;height:34px;border-radius:8px;background:#222;display:grid;place-items:center;font-size:10px;color:#ccc;font-weight:800}
+    .filemeta{min-width:0;flex:1}
+    .filename{font-size:12px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .filesize{font-size:10px;color:#777;margin-top:4px}
+    .remove{background:none;border:0;color:#777;font-size:18px;padding:4px 8px;cursor:pointer}
+    .remove:hover{color:#fff}
+    input[type=file]{display:none}
+    .run{display:flex;width:100%;align-items:center;justify-content:center;gap:10px;margin-top:18px;padding:14px 18px;border:1px solid #fff;border-radius:9px;background:#f2f2f2;color:#080808;font-size:13px;font-weight:750;cursor:pointer;transition:background .18s,transform .18s,opacity .18s}
+    .run:hover:not(:disabled){background:#d7d7d7;transform:translateY(-1px)}
+    .run:active:not(:disabled){transform:scale(.99)}
+    .run:disabled{opacity:.35;cursor:not-allowed}
+    .spinner{width:13px;height:13px;border:2px solid #999;border-top-color:#111;border-radius:50%;animation:spin .7s linear infinite;display:none}
+    .run.busy .spinner{display:block}
+    .console{display:none;margin-top:22px;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#090909}
+    .consolehead{height:42px;display:flex;align-items:center;justify-content:space-between;padding:0 13px;border-bottom:1px solid #222}
+    .consolelabel{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#999;font-weight:700}
+    .status{display:flex;align-items:center;gap:7px;font-size:10px;color:#999}
+    .statusdot{width:6px;height:6px;border-radius:50%;background:#999}
+    .status.running .statusdot{background:#d6d6d6;animation:pulse 1.2s infinite}
+    .status.success{color:var(--green)}.status.success .statusdot{background:var(--green)}
+    .status.error{color:var(--red)}.status.error .statusdot{background:var(--red)}
+    .logs{height:190px;overflow:auto;padding:12px 14px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px;line-height:1.8;color:#999;white-space:pre-wrap;overflow-wrap:anywhere}
+    .logline{margin:0 0 4px}.logline.system{color:#d0d0d0}.logline.stderr{color:#aaa}.logline.stdout{color:#818181}
+    .result{display:none;margin-top:16px;padding:15px;border:1px solid #24513f;border-radius:10px;background:#0c1712}
+    .resulttop{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .resulttitle{font-size:12px;font-weight:700;color:#a7f3d0}
+    .resultsub{font-size:10px;color:#7fa995;margin-top:5px}
+    .download{display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border-radius:7px;background:#d7f8e8;color:#062d1c;text-decoration:none;font-size:11px;font-weight:750}
+    .error{display:none;margin-top:16px;padding:15px;border:1px solid #5b2929;border-radius:10px;background:#1a0e0e}
+    .errtitle{font-size:12px;color:#fca5a5;font-weight:750}
+    .errdetail{margin:10px 0 0;color:#d28c8c;font:10px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:170px;overflow:auto}
+    .foot{max-width:720px;margin:18px auto 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#555;font-size:10px}
+    .foot a{color:#777;text-decoration:none}.foot a:hover{color:#bbb}
+    .note{max-width:720px;margin:22px auto 0;text-align:center;color:#585858;font-size:10px;line-height:1.7}
+    @keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{opacity:.3}}@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+    @media(max-width:560px){.shell{padding:22px 14px 42px}header{margin-bottom:48px}.version{font-size:10px}.drop{min-height:160px}.foot{padding:0 2px}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand"><div class="mark">S</div><div>STTAR <span>/ DEOBFUSCATOR</span></div></div>
+      <div class="version">LURAPH ENGINE</div>
+    </header>
+
+    <section class="intro">
+      <div class="eyebrow"><span class="dot"></span> Lua source recovery</div>
+      <h1>Sttar Deobfuscator</h1>
+      <p class="sub">Upload a protected Lua script and run the Luraph analysis engine. Follow live engine output and download the recovered source when the process finishes.</p>
+    </section>
+
+    <section class="panel">
+      <div class="rowhead"><div class="label">Input file</div><div class="format">.lua · .luau · .txt · max 8 MB</div></div>
+      <input id="fileInput" type="file" accept=".lua,.luau,.txt,text/plain">
+      <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Choose Lua or text file">
+        <div class="uploadicon">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M20 16.5v2A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5v-2"/></svg>
+        </div>
+        <strong>Drop your script here</strong>
+        <small>or choose a file from your device</small>
+        <span class="browse">Browse files</span>
+      </div>
+      <div class="fileinfo" id="fileInfo">
+        <div class="fileicon">LUA</div>
+        <div class="filemeta"><div class="filename" id="fileName"></div><div class="filesize" id="fileSize"></div></div>
+        <button class="remove" id="removeFile" type="button" aria-label="Remove file">×</button>
+      </div>
+      <button class="run" id="runButton" type="button" disabled><span class="spinner"></span><span id="runLabel">Deobfuscate</span></button>
+
+      <div class="console" id="console">
+        <div class="consolehead">
+          <div class="consolelabel">Live process output</div>
+          <div class="status" id="status"><span class="statusdot"></span><span id="statusText">Waiting</span></div>
+        </div>
+        <div class="logs" id="logs" aria-live="polite"></div>
+      </div>
+
+      <div class="result" id="result">
+        <div class="resulttop">
+          <div><div class="resulttitle">Deobfuscation completed</div><div class="resultsub" id="resultMeta"></div></div>
+          <a class="download" id="download" href="#" download>↓ Download .lua</a>
+        </div>
+      </div>
+
+      <div class="error" id="error">
+        <div class="errtitle" id="errorTitle">Deobfuscation failed</div>
+        <pre class="errdetail" id="errorDetail"></pre>
+      </div>
+    </section>
+
+    <div class="foot"><span>STTAR DEOBFUSCATOR</span><a href="https://github.com/caomod2077/Deobfuscator-Luraph-V15" target="_blank" rel="noreferrer">Engine source ↗</a></div>
+    <p class="note">Recovery depends on the obfuscator version and the script. Some inputs may produce partial output or an engine error; successful completion does not guarantee every code path was recovered.</p>
+  </main>
+
+<script>
+(function(){
+  const input=document.getElementById("fileInput");
+  const drop=document.getElementById("dropZone");
+  const info=document.getElementById("fileInfo");
+  const nameEl=document.getElementById("fileName");
+  const sizeEl=document.getElementById("fileSize");
+  const run=document.getElementById("runButton");
+  const label=document.getElementById("runLabel");
+  const consoleEl=document.getElementById("console");
+  const logs=document.getElementById("logs");
+  const status=document.getElementById("status");
+  const statusText=document.getElementById("statusText");
+  const result=document.getElementById("result");
+  const error=document.getElementById("error");
+  let selectedFile=null;
+  let busy=false;
+
+  function formatBytes(bytes){
+    if(bytes<1024)return bytes+" B";
+    if(bytes<1024*1024)return (bytes/1024).toFixed(1)+" KB";
+    return (bytes/1024/1024).toFixed(2)+" MB";
+  }
+  function chooseFile(file){
+    if(!file)return;
+    const ext=(file.name.split(".").pop()||"").toLowerCase();
+    if(!["lua","luau","txt"].includes(ext)){showError("Unsupported file type","Choose a .lua, .luau, or .txt file.");return;}
+    if(file.size>8*1024*1024){showError("File is too large","Maximum upload size is 8 MB.");return;}
+    selectedFile=file;
+    nameEl.textContent=file.name;
+    sizeEl.textContent=formatBytes(file.size);
+    info.style.display="flex";
+    drop.style.display="none";
+    run.disabled=false;
+    result.style.display="none";
+    error.style.display="none";
+  }
+  function resetFile(){
+    selectedFile=null;
+    input.value="";
+    info.style.display="none";
+    drop.style.display="flex";
+    run.disabled=true;
+  }
+  function addLog(message,kind){
+    const line=document.createElement("div");
+    line.className="logline "+(kind||"");
+    line.textContent=message;
+    logs.appendChild(line);
+    while(logs.childNodes.length>250)logs.removeChild(logs.firstChild);
+    logs.scrollTop=logs.scrollHeight;
+  }
+  function setStatus(kind,text){
+    status.className="status "+kind;
+    statusText.textContent=text;
+  }
+  function showError(title,detail){
+    error.style.display="block";
+    document.getElementById("errorTitle").textContent=title;
+    document.getElementById("errorDetail").textContent=detail||"No additional error information was provided.";
+  }
+  function startUi(){
+    busy=true;
+    run.disabled=true;
+    run.classList.add("busy");
+    label.textContent="Deobfuscating…";
+    consoleEl.style.display="block";
+    result.style.display="none";
+    error.style.display="none";
+    logs.textContent="";
+    setStatus("running","Running");
+    addLog("Uploading "+selectedFile.name+"…","system");
+  }
+  function finishUi(){
+    busy=false;
+    run.classList.remove("busy");
+    label.textContent="Deobfuscate";
+    run.disabled=!selectedFile;
+  }
+  async function start(){
+    if(busy||!selectedFile)return;
+    startUi();
+    const form=new FormData();
+    form.append("file",selectedFile,selectedFile.name);
+    try{
+      const response=await fetch("/api/deobfuscate",{method:"POST",body:form});
+      if(!response.ok){
+        let detail="HTTP "+response.status;
+        try{const body=await response.json();detail=body.error||detail;if(body.detail)detail+="\n"+body.detail;}catch(_){}
+        throw new Error(detail);
+      }
+      if(!response.body)throw new Error("This browser does not support streamed progress updates.");
+      const reader=response.body.getReader();
+      const decoder=new TextDecoder();
+      let buffer="";
+      let completed=false;
+      while(true){
+        const part=await reader.read();
+        if(part.done)break;
+        buffer+=decoder.decode(part.value,{stream:true});
+        let newline;
+        while((newline=buffer.indexOf("\n"))!==-1){
+          const line=buffer.slice(0,newline).trim();
+          buffer=buffer.slice(newline+1);
+          if(!line)continue;
+          let event;
+          try{event=JSON.parse(line);}catch(_){addLog(line,"stderr");continue;}
+          if(event.type==="started")addLog(event.message||"Process started.","system");
+          else if(event.type==="log")addLog((event.stream==="system"?"[system] ":"")+event.message,event.stream||"");
+          else if(event.type==="heartbeat")setStatus("running","Running · "+event.elapsedSeconds+"s");
+          else if(event.type==="done"){
+            completed=true;
+            setStatus("success","Completed");
+            document.getElementById("resultMeta").textContent=event.filename+" · "+formatBytes(event.bytes)+" · "+event.elapsedSeconds+"s";
+            const download=document.getElementById("download");
+            download.href=event.downloadUrl;
+            download.download=event.filename;
+            result.style.display="block";
+            addLog(event.message||"Output is ready.","system");
+          }else if(event.type==="error"){
+            completed=true;
+            setStatus("error","Failed");
+            showError(event.error||"Deobfuscation failed",event.detail||"The engine did not return more information.");
+            addLog(event.error||"Process failed.","stderr");
+          }
+        }
+      }
+      if(buffer.trim()){
+        try{
+          const event=JSON.parse(buffer.trim());
+          if(event.type==="error"){completed=true;setStatus("error","Failed");showError(event.error||"Deobfuscation failed",event.detail||"");}
+        }catch(_){}
+      }
+      if(!completed){
+        setStatus("error","Stopped");
+        showError("Process ended unexpectedly","The connection ended before a completion event was received. Check Railway runtime logs and try again.");
+      }
+    }catch(err){
+      setStatus("error","Failed");
+      showError("Deobfuscation failed",err.message||String(err));
+    }finally{
+      finishUi();
+    }
+  }
+
+  drop.addEventListener("click",()=>input.click());
+  drop.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();input.click();}});
+  input.addEventListener("change",()=>chooseFile(input.files&&input.files[0]));
+  document.getElementById("removeFile").addEventListener("click",resetFile);
+  run.addEventListener("click",start);
+  ["dragenter","dragover"].forEach(type=>drop.addEventListener(type,e=>{e.preventDefault();drop.classList.add("drag");}));
+  ["dragleave","drop"].forEach(type=>drop.addEventListener(type,e=>{e.preventDefault();drop.classList.remove("drag");}));
+  drop.addEventListener("drop",e=>{const file=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];chooseFile(file);});
+})();
+</script>
+</body>
+</html>
